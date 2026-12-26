@@ -1,5 +1,10 @@
+import { validateTask, statuses } from '../../../taskRules.mjs';
 import mongoose from 'mongoose';
 import Task from '../models/Task.js';
+
+function invalidTask(res, errors) {
+  return res.status(400).json({ message: Object.values(errors)[0], errors });
+}
 
 export async function getAllTasks(req, res) {
   try {
@@ -13,45 +18,45 @@ export async function getAllTasks(req, res) {
 }
 
 export async function createTask(req, res) {
-  const { taskName, taskDetails, dueDate, status } = req.body;
+  const result = validateTask({ status: 'todo', ...req.body });
+  if (!result.isValid) return invalidTask(res, result.errors);
   try {
-    const newTask = new Task({
-      taskName,
-      taskDetails,
-      dueDate: new Date(req.body.dueDate),
-      status,
-    });
-    await newTask.save();
+    const newTask = await Task.create(result.data);
     res
       .status(201)
       .json({ message: 'Task created successfully', task: newTask });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: 'Error creating task', error: error.message });
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: 'Please check the task fields.' });
+    }
+    res.status(500).json({ message: 'Error creating task' });
   }
 }
 
 export async function updateStatus(req, res) {
   const { id } = req.params;
-  const { status } = req.body;
+  const status = req.body?.status;
+  if (!statuses.includes(status)) {
+    return invalidTask(res, { status: 'Choose a valid status.' });
+  }
   try {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(404).json({ error: 'Task not found' });
     }
     const task = await Task.findByIdAndUpdate(
-      { _id: id },
-      { status: status },
-      { new: true }
+      id,
+      { status },
+      { new: true, runValidators: true }
     );
     if (!task) {
       return res.status(404).json({ message: 'Task not found' });
     }
     res.status(200).json(task);
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: 'Error fetching task', error: error.message });
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: 'Please check the task fields.' });
+    }
+    res.status(500).json({ message: 'Error fetching task' });
   }
 }
 
@@ -62,10 +67,17 @@ export async function updateTask(req, res) {
       return res.status(404).json({ error: 'Task not found' });
     }
 
+    const current = await Task.findById(id).select('dueDate status');
+    if (!current) return res.status(404).json({ message: 'Task not found' });
+
+    const originalDate = current.dueDate?.toISOString().slice(0, 10);
+    const result = validateTask({ status: current.status, ...req.body }, originalDate);
+    if (!result.isValid) return invalidTask(res, result.errors);
+
     const updatedTask = await Task.findOneAndUpdate(
       { _id: id },
-      { ...req.body, dueDate: new Date(req.body.dueDate) },
-      { new: true }
+      result.data,
+      { new: true, runValidators: true }
     );
     if (!updatedTask) {
       return res.status(404).json({ message: 'Task not found' });
@@ -74,9 +86,10 @@ export async function updateTask(req, res) {
       .status(200)
       .json({ message: 'Task updated successfully', task: updatedTask });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: 'Error updating task', error: error.message });
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: 'Please check the task fields.' });
+    }
+    res.status(500).json({ message: 'Error updating task' });
   }
 }
 

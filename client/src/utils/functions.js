@@ -1,64 +1,20 @@
-import { status } from '../constants/constants.js';
-
-export const validateForm = (formData) => {
-  const errors = {
-    taskNameError: '',
-    dueDateError: '',
-    taskDetailsError: '',
-  };
-
-  if (!formData.taskName.trim() || formData.taskName === '') {
-    errors.taskNameError = 'This field is Required';
-  } else if (formData.taskName.length < 5) {
-    errors.taskNameError = 'Task name must be at least 5 characters';
-  }
-  if (!formData.dueDate.trim() || formData.dueDate === '') {
-    errors.dueDateError = 'This field is Required';
-  } else if (
-    new Date(formData.dueDate) < new Date(new Date().toLocaleDateString())
-  ) {
-    errors.dueDateError = 'Due date must be in the future';
-  }
-
-  if (!formData.taskDetails.trim() || formData.taskDetails === '') {
-    errors.taskDetailsError = 'This field is Required';
-  } else if (formData.taskDetails.length < 15) {
-    errors.taskDetailsError = 'Task details must be at least 20 characters';
-  }
-
-  const isValid =
-    !errors.taskNameError && !errors.dueDateError && !errors.taskDetailsError;
-
-  return {
-    ...errors,
-    isValid,
-  };
+export const labels = {
+  all: 'All', todo: 'To Do', inprogress: 'In Progress',
+  pending: 'Pending', completed: 'Completed', overdue: 'Overdue',
 };
 
-export const getTaskFilterItem = (taskList) => [
-  { name: 'All', count: taskList.length },
-  {
-    name: 'To Do',
-    count: taskList.filter(
-      (task) => (task.status || '').toLowerCase() === status.TODO
-    ).length,
-  },
-  {
-    name: 'In Progress',
-    count: taskList.filter(
-      (task) => (task.status || '').toLowerCase() === status.INPROGRESS
-    ).length,
-  },
-  {
-    name: 'Pending',
-    count: taskList.filter(
-      (task) => (task.status || '').toLowerCase() === status.PENDING
-    ).length,
-  },
-  {
-    name: 'Completed',
-    count: taskList.filter(
-      (task) => (task.status || '').toLowerCase() === status.COMPLETED
-    ).length,
-  },
-];
+export function isOverdue(task, day) {
+  const due = task.dueDate?.slice(0, 10);
+  return Boolean(due && due < day && task.status !== 'completed');
+}
+
+export function summarize(tasks, day) {
+  const counts = { all: tasks.length, todo: 0, inprogress: 0, pending: 0, completed: 0, overdue: 0 };
+  for (const task of tasks) {
+    if (['todo', 'inprogress', 'pending', 'completed'].includes(task.status)) {
+      counts[task.status]++;
+    }
+    if (isOverdue(task, day)) counts.overdue++;
+  }
+  return counts;
+}

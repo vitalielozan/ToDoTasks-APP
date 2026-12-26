@@ -6,8 +6,8 @@ import FilterTasksProvider from './context/FilterTasksProvider.jsx';
 
 import App from './app/App.jsx';
 
-import './index.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

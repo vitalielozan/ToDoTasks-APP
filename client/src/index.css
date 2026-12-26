@@ -1,15 +1,137 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+:root, [data-bs-theme='dark'] {
+  --page: #080b11;
+  --panel: #141b25;
+  --line: #283343;
+  --ink: #f4f8fc;
+  --muted: #a1afc2;
+  --accent: #24def4;
+  --blue: #78aeff;
+  --green: #53deb1;
+  --red: #ff8296;
+  --amber: #ffcd70;
 }
-
-body {
-  margin: 0;
-  font-family: 'Sen', 'Helvetica Neue', sans-serif;
+[data-bs-theme='light'] {
+  --page: #f2f7fb;
+  --panel: white;
+  --line: #d3e0e9;
+  --ink: #122335;
+  --muted: #53677a;
+  --accent: #007689;
+  --blue: #235db2;
+  --green: #08785b;
+  --red: #bb2341;
+  --amber: #885300;
 }
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+body { background: var(--page); color: var(--ink); }
+.app-background {
+  min-height: 100vh;
+  background: radial-gradient(110% 100% at 50% 12%, transparent 62%, #00d9ff18);
+}
+.workspace { width: min(1180px, 92%); margin: auto; }
+main.workspace { padding: 2.6rem 0 5rem; }
+.topbar { background: var(--panel); border-bottom: 1px solid var(--line); }
+.topbar nav { min-height: 72px; }
+.topbar a { text-decoration: none; }
+.brand { display: flex; align-items: center; gap: .65rem; font-size: 1.32rem; font-weight: 750; letter-spacing: -.05em; color: var(--ink); }
+.nav-tasks, .topbar time, .completion span { font-size: .88rem; color: var(--muted); }
+.nav-tasks { margin-left: 1rem; }
+.nav-tasks:hover { color: var(--accent); }
+.theme-switch { background: var(--page); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font-size: 1.5rem; width: 42px; }
+.section-title, .completion, .filters { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.section-title { justify-content: space-between; margin-bottom: 1.5rem; }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.035em; }
+h1 { font-size: clamp(1.55rem,4vw,2.25rem); }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.16rem; }
+.new-task, .create-task-modal .btn-primary {
+  --bs-btn-bg: #24def4;
+  --bs-btn-hover-bg: #63ecfc;
+  --bs-btn-active-bg: #10bdd2;
+  --bs-btn-disabled-bg: #24def4;
+  --bs-btn-color: #07171e;
+  --bs-btn-hover-color: #07171e;
+  --bs-btn-disabled-color: #07171e;
+  --bs-btn-active-color: #07171e;
+  border: none;
+  padding: .68rem 1.1rem;
+  font-weight: 650;
+  border-radius: 10px;
+}
+.new-task span { font-size: 1.35rem; line-height: .8; vertical-align: -1px; }
+.metrics, .task-grid { display: grid; gap: 1.15rem; }
+.metrics { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.task-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.all { --tone: var(--accent); }
+.todo { --tone: var(--muted); }
+.inprogress { --tone: var(--blue); }
+.completed { --tone: var(--green); }
+.overdue { --tone: var(--red); }
+.pending { --tone: var(--amber); }
+.metric, .completion, .task-card, .modal-content {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  padding: 1.25rem 1.4rem;
+  background: radial-gradient(circle at 100% 0%, color-mix(in srgb,var(--tone) 9%,transparent),transparent 65%), var(--panel);
+}
+.metric span { color: var(--muted); font-size: .9rem; font-weight: 550; }
+.metric strong { font-size: 2rem; }
+.metric svg, .status-pill { color: var(--tone); background: color-mix(in srgb,var(--tone) 12%,transparent); }
+.metric svg { grid-area: 1 / 2 / 3; width: 46px; padding: 11px; border-radius: 14px; }
+.metric:hover, .metric[aria-pressed=true] { border-color: var(--tone); }
+.completion { margin: 1.1rem 0 2.8rem; padding: 1.1rem 1.4rem; font-size: .92rem; }
+.completion strong, .empty svg { color: var(--accent); }
+progress { flex: 1; height: 8px; border: 0; border-radius: 10px; overflow: hidden; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: linear-gradient(90deg,#388bff,#24def4); }
+progress::-moz-progress-bar { background: var(--accent); }
+.filters { gap: .25rem; }
+.filters button, .status-pill { border: none; font-size: .84rem; font-weight: 550; padding: .45rem .7rem; border-radius: 9px; }
+.filters button { color: var(--muted); background: transparent; }
+.filters span { margin-left: .25rem; font-size: .78rem; }
+.filters button:hover, .filters [aria-pressed=true] { color: var(--accent); background: #00cce51c; }
+.task-card { display: flex; flex-direction: column; padding: 1.3rem; overflow-wrap: anywhere; border-top: 3px solid var(--accent); transition: box-shadow .18s; }
+.task-card:hover, .task-card:focus-within { box-shadow: 0 10px 24px #0002, 0 0 16px #00d9ff18; }
+.task-card code, .task-card p, .task-card footer { color: var(--muted); }
+.task-card h3 { margin: 1.25rem 0 .6rem; }
+.task-card p { white-space: pre-wrap; font-size: .94rem; }
+.task-card footer { margin-top: auto; border-top: 1px solid var(--line); padding-top: .65rem; }
+.task-card footer .btn:hover { background: var(--line); }
+.late { color: var(--red); }
+.empty { padding: 3rem 1rem; text-align: center; border: 1px dashed var(--line); border-radius: 18px; }
+.empty h3 { margin: 1rem 0 1.35rem; }
+.modal-content { border-top: 4px solid var(--accent); --bs-modal-padding: 1.35rem; }
+.modal-content :is(.form-control,.form-select) { background-color: var(--page); padding-block: .6rem; }
+.modal-content :is(.form-control,.form-select):not(.is-invalid):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #00d9ff26;
+}
+.create-task-modal .btn-primary { flex: 1; }
+@media (max-width: 950px) {
+  .metrics, .task-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .task-grid { grid-template-columns: 1fr; }
+  .nav-tasks { display: none; }
+  .topbar time { font-size: .74rem; }
+  .metrics { gap: .65rem; }
+  .metric { padding: .85rem; }
+  .metric svg { width: 32px; padding: 7px; grid-area: 2 / 2; }
+  .metric span { grid-column: span 2; }
+  .completion { gap: .6rem; padding: 1rem; margin-bottom: 2rem; }
+  .completion span { width: 100%; }
+  .filters button { padding: .45rem; }
+  .new-task { padding: .65rem .75rem; font-size: .9rem; }
+  main.workspace { padding-top: 1.6rem; }
+}
+@media (max-width: 375px) {
+  .topbar time { display: none; }
+  .theme-switch { margin-left: auto; }
 }

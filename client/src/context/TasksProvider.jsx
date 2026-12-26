@@ -1,76 +1,96 @@
 import React, { useState, useEffect } from 'react';
 import { TasksContext } from './context.js';
-import api from '../lib/axios.js';
+import * as tasks from '../services/taskService.js';
+
+import toast from 'react-hot-toast';
+
+function errorMessage(error) {
+  if (error.response?.status === 400 && typeof error.response.data?.message === 'string') {
+    return error.response.data.message;
+  }
+  if (error.response?.status === 429) return 'Too many requests. Please try again later.';
+  if (!error.response) return 'Unable to connect to the server.';
+  return 'Something went wrong. Please try again.';
+}
+
+async function save(change, message) {
+  try {
+    await change();
+    toast.success(message);
+    return true;
+  } catch (error) {
+    toast.error(errorMessage(error));
+    return false;
+  }
+}
 
 function TasksProvider({ children }) {
   const [taskList, setTaskList] = useState([]);
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const retryTasks = () => {
+    toast.dismiss('load-tasks');
+    setLoading(true);
+    setError(null);
+    setAttempt((prev) => prev + 1);
+  };
+
   useEffect(() => {
-    const fetchTasks = async () => {
+    const controller = new AbortController();
+    async function fetchTasks() {
       try {
-        const response = await api.get('/get');
-        setTaskList(response.data);
-      } catch (error) {
-        console.log('Error fetching tasks', error.message);
+        const list = await tasks.listTasks(controller.signal);
+        if (!controller.signal.aborted) setTaskList(list);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          const message = errorMessage(err);
+          setError(message);
+          toast.error(message, { id: 'load-tasks' });
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+    }
     fetchTasks();
-  }, []);
+    return () => controller.abort();
+  }, [attempt]);
 
-  const onNewTaskAdd = async (formData) => {
-    try {
-      const response = await api.post('/add', {
-        ...formData,
-        dueDate: formData.dueDate
-          ? new Date(formData.dueDate).toISOString()
-          : null,
-      });
-      setTaskList((prev) => [...prev, response.data.task]);
-    } catch (error) {
-      console.log('Error adding new task:', error.message);
-    }
-  };
+  const onNewTaskAdd = (formData) =>
+    save(async () => {
+      const task = await tasks.createTask(formData);
+      setTaskList((prev) => [task, ...prev]);
+    }, 'Task created successfully!');
 
-  const onStatusChange = async (taskId, newStatus) => {
-    try {
-      await api.patch(`/status/${taskId}`, {
-        status: newStatus,
-      });
-      setTaskList((prev) =>
-        prev.map((task) =>
-          task._id === taskId ? { ...task, status: newStatus } : task
-        )
-      );
-    } catch (error) {
-      console.log('Error updating task status:', error.message);
-    }
-  };
+  const onStatusChange = (taskId, newStatus) =>
+    save(async () => {
+      const updated = await tasks.updateStatus(taskId, newStatus);
+      setTaskList((prev) => prev.map((task) => task._id === taskId ? updated : task));
+    }, 'Task status updated!');
 
-  const deleteTaskById = async (id) => {
-    try {
-      await api.delete(`/delete/${id}`);
+  const deleteTaskById = (id) =>
+    save(async () => {
+      await tasks.removeTask(id);
       setTaskList((prev) => prev.filter((task) => task._id !== id));
-    } catch (error) {
-      console.log('Error on deleting task:', error.message);
-    }
-  };
+    }, 'Task deleted successfully!');
 
-  const editTaskById = async (id, updatedList) => {
-    try {
-      const response = await api.put(`/edit/${id}`, updatedList);
-      const updatedTask = response.data.task;
+  const editTaskById = (id, updatedList) =>
+    save(async () => {
+      const updatedTask = await tasks.updateTask(id, updatedList);
       setTaskList((prevTasks) =>
         prevTasks.map((task) => (task._id === id ? updatedTask : task))
       );
-    } catch (error) {
-      console.log('Error on editing task:', error.message);
-    }
-  };
+    }, 'Task updated successfully!');
 
   return (
     <TasksContext.Provider
       value={{
         taskList,
+        loading,
+        error,
+        retryTasks,
         onNewTaskAdd,
         onStatusChange,
         deleteTaskById,
