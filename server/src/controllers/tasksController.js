@@ -46,7 +46,7 @@ export async function updateStatus(req, res) {
     const task = await Task.findByIdAndUpdate(
       id,
       { status },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!task) {
       return res.status(404).json({ message: 'Task not found' });
@@ -77,7 +77,7 @@ export async function updateTask(req, res) {
     const updatedTask = await Task.findOneAndUpdate(
       { _id: id },
       result.data,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!updatedTask) {
       return res.status(404).json({ message: 'Task not found' });
